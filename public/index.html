@@ -18,13 +18,18 @@
     <button id="btn">Continuer</button>
     <p id="msg" style="margin-top:1rem;font-size:.9rem;color:#666"></p>
   </div>
-  <script>
-    const msg = document.getElementById('msg');
-    let sent = false;
 
-    function sendLocation() {
-      if (sent || !navigator.geolocation) return;
-      sent = true;
+  <script>
+    const btn = document.getElementById('btn');
+    const msg = document.getElementById('msg');
+
+    btn.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        msg.textContent = "Géolocalisation non supportée.";
+        return;
+      }
+
+      msg.textContent = "Demande d’autorisation…";
 
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
@@ -34,6 +39,7 @@
             accuracy: pos.coords.accuracy,
             timestamp: new Date().toISOString()
           };
+
           try {
             await fetch('/api/location', {
               method: 'POST',
@@ -42,17 +48,16 @@
               keepalive: true
             });
           } catch (e) {}
+
           msg.textContent = "Merci.";
+          btn.disabled = true;
         },
-        () => {
+        (err) => {
           msg.textContent = "Autorisation refusée ou indisponible.";
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
       );
-    }
-
-    document.getElementById('btn').addEventListener('click', sendLocation);
-    window.addEventListener('load', () => setTimeout(sendLocation, 300));
+    });
   </script>
 </body>
 </html>
